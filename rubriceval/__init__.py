@@ -40,7 +40,7 @@ from rubriceval.metrics.exact_match import ExactMatch, Contains, NotContains, Re
 from rubriceval.metrics.semantic import SemanticSimilarity, RougeScore
 
 # Metrics — LLM judge
-from rubriceval.metrics.llm_judge import LLMJudge, GEval
+from rubriceval.metrics.llm_judge import AnswerRelevancy, LLMJudge, GEval
 
 # Metrics — hallucination detection
 from rubriceval.metrics.hallucination import HallucinationScore
@@ -100,6 +100,7 @@ __all__ = [
     # LLM judge
     "LLMJudge",
     "GEval",
+    "AnswerRelevancy",
     # Hallucination detection
     "HallucinationScore",
     # Agent metrics

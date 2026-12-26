@@ -412,3 +412,91 @@ Finally, respond ONLY with JSON:
                 passed=False,
                 reason=f"GEval error: {e}",
             )
+
+
+class AnswerRelevancy(BaseMetric):
+    """Score how directly and completely a response addresses its input.
+
+    Use a caller-supplied judge returning a JSON score and reason, as with
+    GEval. No reference answer is needed. Relevancy is not factual accuracy.
+    """
+
+    name = "answer_relevancy"
+    _CRITERIA = (
+        "Evaluate answer relevancy: whether the response directly addresses the user's "
+        "request, covers its requested aspects, and avoids unrelated material. "
+        "Do not assess factual accuracy or require a reference answer."
+    )
+
+    def __init__(self, judge_fn: Callable[[str], str], threshold: float = 0.7):
+        if not callable(judge_fn):
+            raise TypeError("judge_fn must be callable")
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+            raise TypeError("threshold must be a number")
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError("threshold must be between 0 and 1")
+        self.judge_fn = judge_fn
+        self.threshold = threshold
+
+    @staticmethod
+    def _parse_response(response: str) -> dict:
+        """Decode a JSON object, preserving literal code fences within its strings."""
+
+        def unique_keys(pairs: list) -> dict:
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError(f"Duplicate JSON key: {key}")
+                result[key] = value
+            return result
+
+        response = response.strip()
+        try:
+            parsed = json.loads(response, object_pairs_hook=unique_keys)
+        except json.JSONDecodeError:
+            # Accept GEval's fenced and prose-prefixed JSON response forms,
+            # but never strip a fence from inside a valid JSON string.
+            fenced = re.fullmatch(r"```(?:json)?\s*([\s\S]*)\s*```", response)
+            if fenced:
+                candidate = fenced.group(1)
+            else:
+                match = re.search(r"[\[{][\s\S]*[\]}]", response)
+                if not match:
+                    raise
+                candidate = match.group()
+            parsed = json.loads(candidate, object_pairs_hook=unique_keys)
+        if not isinstance(parsed, dict):
+            raise ValueError("judge response must be a JSON object")
+        return parsed
+
+    def measure(self, test_case: Union[TestCase, AgentTestCase]) -> MetricResult:
+        try:
+            prompt = GEval._GEVAL_PROMPT.format(
+                criteria=self._CRITERIA,
+                input=test_case.input,
+                actual_output=test_case.actual_output,
+            )
+            parsed = self._parse_response(self.judge_fn(prompt))
+            raw_score = parsed["score"]
+            if isinstance(raw_score, bool):
+                raise ValueError("score must be a number")
+            score = float(raw_score)
+            if not math.isfinite(score):
+                raise ValueError("score must be finite")
+            score = max(0.0, min(1.0, score))
+            reason = parsed["reason"]
+            if not isinstance(reason, str) or not reason.strip():
+                raise ValueError("reason must be a nonempty string")
+            return MetricResult(
+                metric_name=self.name,
+                score=score,
+                passed=score >= self.threshold,
+                reason=reason,
+            )
+        except Exception as e:
+            return MetricResult(
+                metric_name=self.name,
+                score=0.0,
+                passed=False,
+                reason=f"AnswerRelevancy error: {e}",
+            )
