@@ -143,6 +143,7 @@ rubric compare current.json --baseline evals/baseline.json --fail-on-regression
 |--------|--------|
 | `LLMJudge(criteria=...)` | Custom LLM-based scoring — works with any callable (OpenAI, Anthropic, Ollama) |
 | `GEval(name=..., criteria=...)` | Chain-of-thought LLM evaluation |
+| `AnswerRelevancy(judge_fn=..., threshold=0.7)` | Score whether the response addresses the input; the judge returns a JSON score and explanation (no reference answer needed) |
 | `HallucinationScore()` | Output grounded in the provided context (LLM judge or NLI mode) |
 | `SemanticSimilarity(threshold=...)` | Embedding similarity vs expected output (`[semantic]` extra) |
 | `RougeScore()` | ROUGE overlap for summarization (`[rouge]` extra) |

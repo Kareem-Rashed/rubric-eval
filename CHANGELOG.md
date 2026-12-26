@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- `AnswerRelevancy`: reference-free LLM-judged relevance scoring with a configurable threshold.
+
 ## [0.2.0] — 2026-06-12
 
 Repositioned around what Rubric does best: **agent behavior testing** —
